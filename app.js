@@ -1,4 +1,4 @@
-import { apartments, projects, developers, budget } from "./data.js";
+import { apartments, projects, developers, budget } from "./ready-data.js";
 
 const rub = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 });
 const integer = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
@@ -54,7 +54,7 @@ function sorted(items) {
 }
 
 function statusLabel(status) {
-  if (status === "confirmed") return "Прямой лот";
+  if (status === "confirmed") return "Дом введён";
   if (status === "related") return "Похожее предложение";
   return "Ориентир — перепроверить";
 }
@@ -151,7 +151,7 @@ function detailTemplate(apartment) {
   const reserveWarning = apartment.status === "confirmed" ? "" : `<p class="detail-note"><strong>Не прямой лот.</strong> Цена или наличие не подтверждены официальной карточкой конкретной квартиры.</p>`;
   return `
     <div class="details-body">
-      <p class="details-kicker">${developer.name} · ${project.distance.toFixed(2)} км от площади 1905 года</p>
+      <p class="details-kicker">${developer.name} · ${project.address} · ${project.distance.toFixed(2)} км от площади 1905 года</p>
       <h2 id="details-title">${project.name}, ${apartment.area.toFixed(2)} м²</h2>
       <p class="details-price">${rub.format(apartment.price)}<small>${integer.format(pricePerMeter(apartment))} ₽/м² · запас до бюджета ${rub.format(budget - apartment.price)}</small></p>
       ${reserveWarning}
@@ -160,7 +160,9 @@ function detailTemplate(apartment) {
         <div class="fact"><span>Планировка</span><strong>${apartment.type}</strong></div>
         <div class="fact"><span>Этаж</span><strong>${apartment.floor ?? "Уточнить"}</strong></div>
         <div class="fact"><span>Отделка</span><strong>${apartment.finish}</strong></div>
-        <div class="fact"><span>Срок</span><strong>${apartment.deadline}</strong></div>
+        <div class="fact"><span>Статус дома</span><strong>${project.commissioned}</strong></div>
+        <div class="fact"><span>Первый взнос 20%</span><strong>${rub.format(apartment.firstPayment)}</strong></div>
+        <div class="fact"><span>Ипотека</span><strong>${apartment.mortgage}</strong></div>
       </div>
       <p class="detail-note">${apartment.note}</p>
       <section class="finance-block" aria-labelledby="finance-title">
@@ -171,6 +173,7 @@ function detailTemplate(apartment) {
       </section>
       <div class="details-actions">
         <a class="primary-link" href="${apartment.official}" target="_blank" rel="noopener">Открыть официальный источник</a>
+        <a class="secondary-link" href="${project.commissionSource}" target="_blank" rel="noopener">Подтверждение ввода</a>
         <a class="secondary-link" href="${developer.source}" target="_blank" rel="noopener">Финансовый источник</a>
       </div>
     </div>`;

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
-  <meta name="description" content="Интерактивная карта квартир в новостройках Екатеринбурга до 9,5 млн рублей.">
-  <title>Квартиры Екатеринбурга до 9,5 млн ₽ — карта вариантов</title>
+  <meta name="description" content="Интерактивная карта квартир в уже введённых новостройках Екатеринбурга до 9,5 млн рублей.">
+  <title>Готовые новостройки Екатеринбурга до 9,5 млн ₽</title>
   <link rel="preconnect" href="https://unpkg.com">
   <link rel="preconnect" href="https://tile.openstreetmap.org">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -16,12 +16,12 @@
   <a class="skip-link" href="#results">К списку квартир</a>
   <header class="topbar">
     <div>
-      <p class="context">Екатеринбург · радиус 5 км от площади 1905 года</p>
-      <h1>Квартиры до 9,5 млн ₽</h1>
+      <p class="context">Екатеринбург · только введённые дома · радиус 5 км от площади 1905 года</p>
+      <h1>Готовые квартиры до 9,5 млн ₽</h1>
     </div>
     <div class="topbar-meta">
       <span id="result-count" aria-live="polite">Загрузка вариантов…</span>
-      <span>Проверено 18.11.2026</span>
+      <span>Проверено 23.11.2026</span>
     </div>
   </header>
 
@@ -62,7 +62,7 @@
     </label>
     <label class="check-control">
       <input id="confirmed-filter" type="checkbox" checked>
-      <span>Только прямые лоты</span>
+      <span>Только подтверждённые лоты</span>
     </label>
     <button id="reset-filters" class="text-button" type="button">Сбросить</button>
   </section>
@@ -71,8 +71,8 @@
     <section class="map-panel" aria-label="Карта жилых комплексов">
       <div id="map"></div>
       <div class="map-legend" aria-label="Условные обозначения">
-        <span><i class="dot dot-confirmed"></i> прямой лот</span>
-        <span><i class="dot dot-reserve"></i> ориентир</span>
+        <span><i class="dot dot-confirmed"></i> введённый дом</span>
+        <span><i class="dot dot-reserve"></i> требует проверки</span>
       </div>
       <button id="fit-map" class="map-button" type="button">Показать все</button>
     </section>
@@ -95,7 +95,7 @@
       <div id="apartment-list" class="apartment-list"></div>
       <div id="empty-state" class="empty-state" hidden>
         <strong>Под эти фильтры вариантов нет.</strong>
-        <p>Увеличьте цену, уменьшите площадь или включите ориентировочные предложения.</p>
+        <p>Увеличьте цену, уменьшите площадь или измените тип планировки.</p>
         <button type="button" data-reset>Сбросить фильтры</button>
       </div>
     </section>
@@ -108,7 +108,7 @@
   <div id="details-backdrop" class="details-backdrop" hidden></div>
 
   <footer>
-    <p>Цены и наличие меняются. Перед бронью перепроверьте карточку квартиры, семейную ипотеку, состав отделки и проектную декларацию.</p>
+    <p>В подборке только корпуса с подтверждённым вводом. Цены и наличие меняются: перед бронью перепроверьте карточку квартиры, условия семейной ипотеки, состав отделки и факт передачи ключей.</p>
     <p>Карта: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Расстояния рассчитаны по прямой.</p>
   </footer>
 
