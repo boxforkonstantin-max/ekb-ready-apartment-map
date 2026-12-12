@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
-  <meta name="description" content="Интерактивная карта квартир в уже введённых новостройках Екатеринбурга до 9,5 млн рублей.">
-  <title>Готовые новостройки Екатеринбурга до 9,5 млн ₽</title>
+  <meta name="description" content="Квартиры с отделкой в Екатеринбурге до 9,5 млн рублей, цены прошлой и текущей проверки.">
+  <title>Квартиры с отделкой в Екатеринбурге до 9,5 млн ₽</title>
   <link rel="preconnect" href="https://unpkg.com">
   <link rel="preconnect" href="https://tile.openstreetmap.org">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -16,16 +16,24 @@
   <a class="skip-link" href="#results">К списку квартир</a>
   <header class="topbar">
     <div>
-      <p class="context">Екатеринбург · только введённые дома · радиус 5 км от площади 1905 года</p>
-      <h1>Готовые квартиры до 9,5 млн ₽</h1>
+      <p class="context">Екатеринбург · квартиры от 30 м²</p>
+      <h1>Квартиры с отделкой до 9,5 млн ₽</h1>
     </div>
     <div class="topbar-meta">
       <span id="result-count" aria-live="polite">Загрузка вариантов…</span>
-      <span>Проверено 23.11.2026</span>
+      <span id="checked-at"></span>
     </div>
   </header>
 
   <section class="filters" aria-label="Фильтры квартир">
+    <label>
+      <span>Подборка</span>
+      <select id="scope-filter">
+        <option value="ready">Готовые с отделкой</option>
+        <option value="all">Все просмотренные</option>
+        <option value="history">Стройка и архив</option>
+      </select>
+    </label>
     <label>
       <span>Цена до</span>
       <select id="price-filter">
@@ -60,10 +68,6 @@
         <option value="prefinish">Предчистовая</option>
       </select>
     </label>
-    <label class="check-control">
-      <input id="confirmed-filter" type="checkbox" checked>
-      <span>Только подтверждённые лоты</span>
-    </label>
     <button id="reset-filters" class="text-button" type="button">Сбросить</button>
   </section>
 
@@ -71,8 +75,8 @@
     <section class="map-panel" aria-label="Карта жилых комплексов">
       <div id="map"></div>
       <div class="map-legend" aria-label="Условные обозначения">
-        <span><i class="dot dot-confirmed"></i> введённый дом</span>
-        <span><i class="dot dot-reserve"></i> требует проверки</span>
+        <span><i class="dot dot-confirmed"></i> готовые с отделкой</span>
+        <span><i class="dot dot-reserve"></i> стройка и архив</span>
       </div>
       <button id="fit-map" class="map-button" type="button">Показать все</button>
     </section>
@@ -81,7 +85,7 @@
       <div class="results-heading">
         <div>
           <h2 id="results-title">Варианты</h2>
-          <p>Выберите строку или маркер на карте</p>
+          <p>Старая и текущая цена одной квартиры</p>
         </div>
         <label class="sort-control">
           <span>Сортировка</span>
@@ -95,7 +99,7 @@
       <div id="apartment-list" class="apartment-list"></div>
       <div id="empty-state" class="empty-state" hidden>
         <strong>Под эти фильтры вариантов нет.</strong>
-        <p>Увеличьте цену, уменьшите площадь или измените тип планировки.</p>
+        <p>Измените подборку или другие фильтры.</p>
         <button type="button" data-reset>Сбросить фильтры</button>
       </div>
     </section>
@@ -108,8 +112,12 @@
   <div id="details-backdrop" class="details-backdrop" hidden></div>
 
   <footer>
-    <p>В подборке только корпуса с подтверждённым вводом. Цены и наличие меняются: перед бронью перепроверьте карточку квартиры, условия семейной ипотеки, состав отделки и факт передачи ключей.</p>
-    <p>Карта: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Расстояния рассчитаны по прямой.</p>
+    <details class="project-notes">
+      <summary>Другие ЖК, которые смотрели</summary>
+      <ul id="project-notes"></ul>
+    </details>
+    <p>Сверяйте действующую цену и наличие у застройщика. Первый взнос 20% в карточках — расчёт от показанной цены.</p>
+    <p>Карта: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</p>
   </footer>
 
   <noscript>Для работы карты и фильтров требуется JavaScript.</noscript>

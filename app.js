@@ -1,4 +1,4 @@
-import { apartments, projects, developers, budget } from "./ready-data.js";
+import { apartments, projects, developers, checkedAt, projectNotes } from "./finish-data.js";
 
 const rub = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 });
 const integer = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
@@ -9,7 +9,7 @@ const controls = {
   area: document.querySelector("#area-filter"),
   type: document.querySelector("#type-filter"),
   finish: document.querySelector("#finish-filter"),
-  confirmed: document.querySelector("#confirmed-filter"),
+  scope: document.querySelector("#scope-filter"),
   sort: document.querySelector("#sort-filter")
 };
 const list = document.querySelector("#apartment-list");
@@ -24,9 +24,36 @@ let map;
 let markers = [];
 let selectedApartmentId = null;
 let lastFocused = null;
+let lastFocusedId = null;
+
+const statuses = {
+  ready: "Дом сдан",
+  excluded: "Вне основного списка",
+  unlisted: "Наличие не подтверждено",
+  building: "Строится",
+  prefinish: "Строится · предчистовая"
+};
+
+document.querySelector("#checked-at").textContent = `Проверено ${checkedAt}`;
+document.querySelector("#project-notes").innerHTML = projectNotes.map(item =>
+  `<li><strong>${item.name}</strong>. ${item.note} <a href="${item.source}" target="_blank" rel="noopener">Источник</a></li>`
+).join("");
+
+function displayPrice(apartment) {
+  return apartment.price ?? apartment.oldPrice;
+}
+
+function priceComparison(apartment) {
+  const old = apartment.oldPrice == null ? "нет данных" : rub.format(apartment.oldPrice);
+  const current = apartment.price == null ? "не подтверждена" : rub.format(apartment.price);
+  const delta = apartment.price == null || apartment.oldPrice == null ? null : apartment.price - apartment.oldPrice;
+  const change = delta == null ? "" : delta === 0 ? "Без изменений" : `${delta > 0 ? "+" : "−"}${rub.format(Math.abs(delta))}`;
+  return `<span>Было: ${old}</span><strong class="current-price">Сейчас: ${current}</strong>${change ? `<span>${change}</span>` : ""}`;
+}
+
 
 function pricePerMeter(apartment) {
-  return Math.round(apartment.price / apartment.area);
+  return Math.round(displayPrice(apartment) / apartment.area);
 }
 
 function isSeparate(apartment) {
@@ -34,51 +61,44 @@ function isSeparate(apartment) {
 }
 
 function matches(apartment) {
-  if (apartment.price > Number(controls.price.value)) return false;
+  if (displayPrice(apartment) > Number(controls.price.value)) return false;
   if (apartment.area < Number(controls.area.value)) return false;
-  if (controls.confirmed.checked && apartment.status !== "confirmed") return false;
+  if (controls.scope.value === "ready" && apartment.status !== "ready") return false;
+  if (controls.scope.value === "history" && apartment.status === "ready") return false;
   if (controls.type.value === "studio" && isSeparate(apartment)) return false;
   if (controls.type.value === "separate" && !isSeparate(apartment)) return false;
-  const finish = apartment.finish.toLowerCase();
-  if (controls.finish.value === "ready" && !(finish.includes("чистовая") || finish.includes("комфорт+"))) return false;
-  if (controls.finish.value === "prefinish" && !finish.includes("предчистовая")) return false;
+  if (controls.finish.value === "ready" && (apartment.status === "prefinish" || apartment.project === "razum")) return false;
+  if (controls.finish.value === "prefinish" && apartment.status !== "prefinish") return false;
   return true;
 }
 
 function sorted(items) {
   return [...items].sort((a, b) => {
-    if (controls.sort.value === "area") return b.area - a.area || a.price - b.price;
+    if (controls.sort.value === "area") return b.area - a.area || displayPrice(a) - displayPrice(b);
     if (controls.sort.value === "ppm") return pricePerMeter(a) - pricePerMeter(b);
-    return a.price - b.price || b.area - a.area;
+    return displayPrice(a) - displayPrice(b) || b.area - a.area;
   });
-}
-
-function statusLabel(status) {
-  if (status === "confirmed") return "Дом введён";
-  if (status === "related") return "Похожее предложение";
-  return "Ориентир — перепроверить";
 }
 
 function rowTemplate(apartment) {
   const project = byProject.get(apartment.project);
-  const reserveClass = apartment.status === "confirmed" ? "" : " is-reserve";
+  const reserveClass = apartment.status === "ready" ? "" : " is-reserve";
   const selectedClass = apartment.id === selectedApartmentId ? " is-selected" : "";
   return `
-    <button class="apartment-row${reserveClass}${selectedClass}" type="button" data-apartment="${apartment.id}" aria-label="${project.name}, ${apartment.area.toFixed(2)} квадратных метра, ${rub.format(apartment.price)}">
+    <button class="apartment-row${reserveClass}${selectedClass}" type="button" data-apartment="${apartment.id}" aria-label="${project.name}, ${apartment.area.toFixed(2)} квадратных метра, ${apartment.price == null ? "текущая цена не подтверждена" : rub.format(apartment.price)}">
       <span class="apartment-title">
         <strong>${project.name}</strong>
         <span>${apartment.type} · ${apartment.number}</span>
       </span>
       <span class="apartment-price">
-        <strong>${rub.format(apartment.price)}</strong>
-        <span>${integer.format(pricePerMeter(apartment))} ₽/м²</span>
+        ${priceComparison(apartment)}
       </span>
       <span class="apartment-meta">
         <span>${apartment.area.toFixed(2)} м²</span>
         <span>${apartment.floor ? `${apartment.floor} этаж` : "этаж уточнить"}</span>
         <span>${apartment.finish}</span>
-        <span>${apartment.deadline}</span>
-        <span class="status-pill">${statusLabel(apartment.status)}</span>
+        <span>${apartment.deadline ?? project.commissioned}</span>
+        <span class="status-pill">${statuses[apartment.status]}</span>
       </span>
     </button>`;
 }
@@ -111,7 +131,7 @@ function createPriceIcon(price, confirmed, selected) {
   const classes = ["price-marker", confirmed ? "" : "reserve", selected ? "selected" : ""].filter(Boolean).join(" ");
   return L.divIcon({
     className: classes,
-    html: `<span>${(price / 1_000_000).toFixed(price % 1_000_000 ? 2 : 0).replace(".", ",")} млн</span>`,
+    html: price == null ? "<span>Архив</span>" : `<span>${(price / 1_000_000).toFixed(price % 1_000_000 ? 2 : 0).replace(".", ",")} млн</span>`,
     iconSize: [76, 32],
     iconAnchor: [38, 16]
   });
@@ -129,14 +149,15 @@ function renderMarkers(visible) {
 
   grouped.forEach((items, projectId) => {
     const project = byProject.get(projectId);
-    const cheapest = [...items].sort((a, b) => a.price - b.price)[0];
+    const priced = items.filter(item => item.price != null).sort((a, b) => a.price - b.price);
+    const cheapest = priced[0] ?? items[0];
     const selected = items.some(item => item.id === selectedApartmentId);
     const marker = L.marker([project.lat, project.lng], {
-      icon: createPriceIcon(cheapest.price, project.confirmed, selected),
-      title: `${project.name}: от ${rub.format(cheapest.price)}`,
+      icon: createPriceIcon(cheapest.price, cheapest.status === "ready", selected),
+      title: cheapest.price == null ? project.name : `${project.name}: от ${rub.format(cheapest.price)}`,
       keyboard: true
     }).addTo(map);
-    marker.bindTooltip(`<strong>${project.name}</strong><br>${items.length} ${plural(items.length, "вариант", "варианта", "вариантов")} · ${project.distance.toFixed(2)} км`, { direction: "top", offset: [0, -12] });
+    marker.bindTooltip(`<strong>${project.name}</strong><br>${items.length} ${plural(items.length, "вариант", "варианта", "вариантов")}`, { direction: "top", offset: [0, -12] });
     marker.on("click", () => openDetails(cheapest.id));
     markers.push(marker);
   });
@@ -148,33 +169,32 @@ function detailTemplate(apartment) {
   const plan = apartment.image
     ? `<img src="${apartment.image}" alt="Планировка ${project.name}, ${apartment.area.toFixed(2)} м²" data-plan-image>`
     : `<p class="plan-placeholder">Изображение точной планировки не опубликовано в исходных данных. Откройте официальную карточку и перепроверьте лот.</p>`;
-  const reserveWarning = apartment.status === "confirmed" ? "" : `<p class="detail-note"><strong>Не прямой лот.</strong> Цена или наличие не подтверждены официальной карточкой конкретной квартиры.</p>`;
   return `
     <div class="details-body">
-      <p class="details-kicker">${developer.name} · ${project.address} · ${project.distance.toFixed(2)} км от площади 1905 года</p>
+      <p class="details-kicker">${developer.name} · ${project.address} · ${apartment.number}</p>
       <h2 id="details-title">${project.name}, ${apartment.area.toFixed(2)} м²</h2>
-      <p class="details-price">${rub.format(apartment.price)}<small>${integer.format(pricePerMeter(apartment))} ₽/м² · запас до бюджета ${rub.format(budget - apartment.price)}</small></p>
-      ${reserveWarning}
+      <div class="details-price price-history">${priceComparison(apartment)}</div>
+      <p class="detail-note">${apartment.oldDate ? `Первая проверка ${apartment.oldDate}. ` : ""}Последняя сверка ${apartment.checkedAt ?? checkedAt}.${apartment.price == null ? "" : ` ${integer.format(pricePerMeter(apartment))} ₽/м².`}</p>
       <div class="plan-frame">${plan}</div>
       <div class="facts">
         <div class="fact"><span>Планировка</span><strong>${apartment.type}</strong></div>
         <div class="fact"><span>Этаж</span><strong>${apartment.floor ?? "Уточнить"}</strong></div>
         <div class="fact"><span>Отделка</span><strong>${apartment.finish}</strong></div>
-        <div class="fact"><span>Статус дома</span><strong>${project.commissioned}</strong></div>
-        <div class="fact"><span>Первый взнос 20%</span><strong>${rub.format(apartment.firstPayment)}</strong></div>
-        <div class="fact"><span>Ипотека</span><strong>${apartment.mortgage}</strong></div>
+        <div class="fact"><span>Статус дома</span><strong>${apartment.deadline ?? project.commissioned}</strong></div>
+        <div class="fact"><span>Первый взнос 20%</span><strong>${apartment.price == null ? "—" : rub.format(Math.round(apartment.price * .20))}</strong></div>
+        <div class="fact"><span>Ипотека</span><strong>${apartment.mortgage ?? "Условия уточнить у застройщика"}</strong></div>
       </div>
       <p class="detail-note">${apartment.note}</p>
-      <section class="finance-block" aria-labelledby="finance-title">
+      ${developer.scope ? `<section class="finance-block" aria-labelledby="finance-title">
         <h3 id="finance-title">Финансовый контур: ${developer.name}</h3>
         <p class="finance-scope">${developer.scope}</p>
         <ul class="metric-list">${developer.metrics.map(metric => `<li>${metric}</li>`).join("")}</ul>
         <p>${developer.conclusion}</p>
-      </section>
+      </section>` : ""}
       <div class="details-actions">
-        <a class="primary-link" href="${apartment.official}" target="_blank" rel="noopener">Открыть официальный источник</a>
-        <a class="secondary-link" href="${project.commissionSource}" target="_blank" rel="noopener">Подтверждение ввода</a>
-        <a class="secondary-link" href="${developer.source}" target="_blank" rel="noopener">Финансовый источник</a>
+        <a class="primary-link" href="${apartment.official}" target="_blank" rel="noopener">${apartment.sourceLabel ?? "Карточка застройщика"}</a>
+        ${project.commissionSource && project.commissionSource !== apartment.official ? `<a class="secondary-link" href="${project.commissionSource}" target="_blank" rel="noopener">Страница дома</a>` : ""}
+        ${developer.source ? `<a class="secondary-link" href="${developer.source}" target="_blank" rel="noopener">Финансовый источник</a>` : ""}
       </div>
     </div>`;
 }
@@ -184,6 +204,7 @@ function openDetails(apartmentId, trigger = null) {
   if (!apartment) return;
   selectedApartmentId = apartmentId;
   lastFocused = trigger || document.activeElement;
+  lastFocusedId = trigger?.dataset.apartment ?? null;
   detailsContent.innerHTML = detailTemplate(apartment);
   const image = detailsContent.querySelector("[data-plan-image]");
   image?.addEventListener("error", () => {
@@ -207,7 +228,8 @@ function closeDetails() {
   details.setAttribute("aria-hidden", "true");
   backdrop.hidden = true;
   render();
-  if (lastFocused instanceof HTMLElement) lastFocused.focus();
+  const target = lastFocusedId ? list.querySelector(`[data-apartment="${lastFocusedId}"]`) : lastFocused;
+  if (target instanceof HTMLElement) target.focus();
 }
 
 function resetFilters() {
@@ -215,9 +237,10 @@ function resetFilters() {
   controls.area.value = "30";
   controls.type.value = "all";
   controls.finish.value = "all";
-  controls.confirmed.checked = true;
+  controls.scope.value = "ready";
   controls.sort.value = "price";
   render();
+  fitMap();
 }
 
 function initMap() {
@@ -231,29 +254,17 @@ function initMap() {
     maxZoom: 19,
     attribution: "&copy; OpenStreetMap"
   }).addTo(map);
-  L.circle([56.8380, 60.5975], {
-    radius: 5000,
-    color: "#0f6b68",
-    weight: 2,
-    opacity: .62,
-    fillColor: "#0f6b68",
-    fillOpacity: .035,
-    dashArray: "7 7",
-    interactive: false
-  }).addTo(map);
-  L.circleMarker([56.8380, 60.5975], { radius: 6, color: "#fff", weight: 2, fillColor: "#a54035", fillOpacity: 1 })
-    .addTo(map)
-    .bindTooltip("Площадь 1905 года");
   fitMap();
 }
 
 function fitMap() {
   if (!map) return;
-  const bounds = L.latLngBounds(projects.map(project => [project.lat, project.lng]));
-  map.fitBounds(bounds.pad(.14), { maxZoom: 13 });
+  const points = [...new Set(getVisible().map(item => item.project))].map(id => byProject.get(id));
+  if (points.length) map.fitBounds(L.latLngBounds(points.map(project => [project.lat, project.lng])).pad(.14), { maxZoom: 13 });
 }
 
 Object.values(controls).forEach(control => control.addEventListener("change", render));
+controls.scope.addEventListener("change", fitMap);
 document.querySelector("#reset-filters").addEventListener("click", resetFilters);
 document.querySelector("[data-reset]").addEventListener("click", resetFilters);
 document.querySelector("#fit-map").addEventListener("click", fitMap);

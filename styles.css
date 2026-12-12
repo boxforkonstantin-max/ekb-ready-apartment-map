@@ -347,3 +347,18 @@ footer p { max-width: 720px; margin: 0; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
 
+
+.apartment-price { white-space: normal; }
+.apartment-price span { display: block; }
+.apartment-price .current-price { font-size: inherit; }
+.price-history { display: grid; grid-template-columns: repeat(3, auto); gap: 8px 16px; align-items: baseline; justify-content: start; }
+.price-history span { font-size: 14px; font-weight: 500; }
+.price-history .current-price { font-size: clamp(17px, 4vw, 23px); }
+.project-notes { margin-bottom: 12px; }
+.project-notes summary { cursor: pointer; }
+.project-notes li { margin-block: 7px; }
+
+@media (max-width: 420px) {
+  .price-history { grid-template-columns: 1fr; }
+  .apartment-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
