@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<title>Квартиры под аренду · Екатеринбург</title>
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 40 40" width="42" height="42" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#006456"/><path d="M9 30V16l11-7v21m0-13 11-5v18M6 30h28" fill="none" stroke="#fff" stroke-width="2.3"/><path d="M13 20h3m-3 5h3m8-5h3m-3 5h3" stroke="#beedac" stroke-width="2.5"/></svg>
+  <div><small>Екатеринбург · 15 декабря 2026</small><h1>Квартиры под аренду</h1></div>
+  <a href="../">Исходная карта ↗</a>
+  <button id="settings" class="primary"><svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" fill="none"><path d="M2 6h16M2 14h16"/><circle cx="7" cy="6" r="2.5" fill="#006456"/><circle cx="13" cy="14" r="2.5" fill="#006456"/></svg>Расчёт</button>
+</header>
+<form id="filters">
+ <label>Подборка<select id="scope"><option value="ready">С отделкой · до 9,5 млн</option><option value="all">Все просмотренные</option><option value="check">Уточнить отделку</option><option value="book">Бронь</option><option value="archive">Архив</option><option value="over">Выше бюджета</option></select></label>
+ <label>Жилой комплекс<select id="place"><option value="">Все ЖК</option></select></label>
+ <label>Планировка<select id="rooms"><option value="">Все типы</option><option value="small">Студии и 1-комн.</option><option value="0">Студии</option><option value="1">1-комн. и евро-2</option><option value="2">2-комнатные</option></select></label>
+ <label>Цена покупки<select id="limit"><option value="">Любая</option><option value="5">До 5 млн ₽</option><option value="6">До 6 млн ₽</option><option value="7">До 7 млн ₽</option><option value="8">До 8 млн ₽</option><option value="9.5">До 9,5 млн ₽</option></select></label>
+ <label>Площадь<select id="area"><option value="0">Любая</option><option value="25">От 25 м²</option><option value="30">От 30 м²</option><option value="35">От 35 м²</option><option value="40">От 40 м²</option><option value="45">От 45 м²</option></select></label>
+ <button type="button" id="clearFilters">Сбросить</button>
+</form>
+<main>
+ <section class="atlas" aria-label="Карта жилых комплексов">
+  <div id="map"></div>
+  <div id="pins"></div>
+  <button id="extent" aria-label="Показать все точки" title="Показать все точки">⛶</button>
+  <div class="key">Лучший доход в ЖК <b>тыс. ₽ / млн в год</b></div>
+ </section>
+ <section class="results">
+  <div class="head"><h2 id="total" aria-live="polite">Загрузка…</h2>
+  <select id="sort" aria-label="Сортировка"><option value="yield">По доходу на млн ↓</option><option value="price">Сначала дешевле</option><option value="rent">По аренде ↓</option><option value="area">По площади ↓</option></select></div>
+  <div class="quick"><button id="bridge">Каменные Палатки</button><button id="city">Все ЖК</button><button id="stress">Аренда −3 тыс. ₽</button></div>
+  <div id="caption"></div>
+  <div id="list"></div>
+ </section>
+</main>
+<dialog id="detail" aria-labelledby="heading"></dialog>
+<dialog id="config" aria-labelledby="ctitle">
+ <button class="close" aria-label="Закрыть">×</button>
+ <h2 id="ctitle">Как считаем доход</h2>
+ <p>Из годовой аренды вычитаем налог и расходы собственника. Делим остаток на цену квартиры с меблировкой и умножаем на 1 млн ₽. Ипотека, рост цены, капитальный ремонт и расходы на сделку в расчёт не входят.</p>
+ <form id="model">
+  <label>Месяцев с жильцами в году<input type="number" name="months" min="0" max="12" step="0.5" required></label>
+  <label>Налог, % от аренды<input type="number" name="tax" min="0" max="100" step="0.1" required></label>
+  <label>Расходы в год, ₽<input type="number" name="expenses" min="0" required></label>
+  <label>К аренде в месяц, +/− ₽<input type="number" name="diff" min="-20000" required></label>
+  <button class="primary">Применить ко всем</button><button type="button" id="defaults">Исходные значения</button>
+ </form>
+ <p>По умолчанию заложили один месяц простоя, НПД 4% при сдаче физлицу, если режим применим, и 18 000 ₽ на мелкий ремонт и другие расходы собственника. Мебель и техника стоят от 330 до 580 тыс. ₽ по нашей оценке. Суммы можно менять для каждой квартиры до перезагрузки страницы.</p>
+ <p>На карте отмечены ЖК, координаты ориентировочные. В основном списке только предложения в сданных домах с указанным ремонтом. Цены могут зависеть от способа оплаты. Уточните наличие, состав отделки, условия ипотеки и сдачи в аренду у продавца и банка.</p>
+ <p>Оценки аренды основаны на запрашиваемых ценах, включая архивные объявления. Авито и Домклик изучались через агрегаторы. Циан и N1 могут запросить проверку браузера. По части домов есть только ориентиры района или города.</p>
+ <div class="links"><a href="https://www.monitora.ru/arenda-ceny-avito/" target="_blank" rel="noopener">Авито · статистика</a><a href="https://sofdom.ru/snyat-kvartiru/ekaterinburg/ceny/" target="_blank" rel="noopener">СофДом · город</a><a href="https://npd.nalog.ru/" target="_blank" rel="noopener">НПД · ФНС</a><a href="../">Исходная карта</a></div>
+</dialog>
+<noscript>Включите JavaScript для работы с картой.</noscript>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script type="module" src="map.js?v=1"></script>
+</body>
+</html>
