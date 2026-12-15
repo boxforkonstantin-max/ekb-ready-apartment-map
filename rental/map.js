@@ -1,12 +1,13 @@
-import {lots} from './lots.js?v=1';
-import {projects as P} from './projects.js?v=1';
+import {lots} from './lots.js?v=2';
+import {projects as P} from './projects.js?v=2';
 const $=s=>document.getElementById(s);
 const fmt=(x,d=0)=>x.toLocaleString('ru-RU',{maximumFractionDigits:d,minimumFractionDigits:d});
 const money=x=>fmt(x)+' ₽';
 const type=a=>a.euro?'Евро-2':['Студия','1-комн.','2-комн.'][a.r];
 const size=a=>type(a)+' · '+String(a.a).replace('.',',')+' м²';
 const link=([name,url])=>`<a href="${url}" target="_blank" rel="noopener">${name} ↗</a>`;
-const status={ready:'С отделкой',check:'Уточнить отделку',book:'В брони',archive:'Архив · наличие неизвестно',over:'Выше бюджета'};
+const status={ready:'С отделкой',check:'Уточнить отделку',prefinish:'Под чистовую',book:'В брони',archive:'Архив · наличие неизвестно',over:'Выше бюджета'};
+const statusText=a=>a.sold?'Продано · архив':status[a.status];
 const defaults={months:11,tax:4,expenses:18000,diff:0};
 let model={...defaults}, custom={}, visible=[],groups={},map;
 const calc=(a,override=custom[a.id])=>{
@@ -64,7 +65,7 @@ function row(a){
  return `<button class="row" data-id="${a.id}" data-p="${a.p}">
  <span class="thumb">${a.img?`<img src="${a.img}" alt="План №${a.n}">`:'Нет плана'}</span>
  <span><strong>${P[a.p].name}</strong><small>${size(a)}</small><small>№${a.n}${a.f?' · '+a.f+' эт.':''}</small>
- ${a.status==='ready'?'':'<em>'+status[a.status]+'</em>'}
+ ${a.status==='ready'?'':'<em>'+statusText(a)+'</em>'}
  <b>${custom[a.id]?money(v.price):a.price?money(a.price):a.old?'Было '+money(a.old):'Цена по запросу'}</b>
  ${!custom[a.id]&&a.price&&['fortis','akadem'].includes(a.p)?'<em>При полной оплате</em>':''}${custom[a.id]?'<em>Свой расчёт</em>':''}</span>
  <span class="income"><small>≈ ${money(v.rent)}/мес.</small><strong>${v.amount===null?'—':money(v.amount)}</strong><small>на млн в год</small>
@@ -109,15 +110,15 @@ function paint(){
 function show(a){
  const p=P[a.p],v=calc(a),past=a.old?'Ранее'+(a.date?' ('+a.date+')':'')+' — '+money(a.old)+(a.price===a.old?' · без изменений':''):'Ранее цену не фиксировали';
  const promo=a.price&&['fortis','akadem'].includes(a.p);
- const listed=a.status!=='archive';
+ const source=a.sold?'Архивная карточка у застройщика':a.status==='archive'?'Страница проекта':'Квартира у застройщика';
  detail.innerHTML=`<button class="close" aria-label="Закрыть">×</button>
  <small>${p.developer} · ${p.address}</small>
  <h2 id="heading">${p.name} · №${a.n}</h2>
  <p class="subtle">${[size(a),a.house,a.f?a.f+' этаж':'','Отделка — '+a.finish.toLowerCase()].filter(Boolean).join(' · ')}</p>
- ${a.status!=='ready'?`<p class="warning">${status[a.status]}. Вне рейтинга. ${a.price?'Возможный ремонт в расчёт не включён.':'Текущая цена неизвестна. '+(a.old?'В расчёте использована прежняя цена.':'Введите цену для расчёта.')}</p>`:''}
+ ${a.status!=='ready'?`<p class="warning">${statusText(a)}. Вне рейтинга. ${a.sold?'По данным «Гринвича» на 15.12.2026. Для сравнения оставлена прежняя цена.':a.price?'Возможный ремонт в расчёт не включён.':'Текущая цена неизвестна. '+(a.old?'В расчёте использована прежняя цена.':'Введите цену для расчёта.')}</p>`:''}
  <div class="sheet">
  ${a.img?`<a class="plan" href="${a.img}" target="_blank" rel="noopener"><img src="${a.img}" alt="Планировка ${p.name} №${a.n}">Открыть в полном размере ↗</a>`:'<div class="plan">У прежней карточки нет доступной планировки.</div>'}
- <div><h2>${a.price?money(a.price):'Цена неизвестна'}</h2>
+ <div><h2>${a.price?money(a.price):a.sold?'Продано':'Цена неизвестна'}</h2>
  <p class="subtle">${past}${a.price?' · '+money(a.price/a.a)+'/м²':''}</p>
  ${a.base&&a.price?'<p class="subtle">'+(promo?'Цена при полной оплате. ':'')+'Цена без скидки — '+money(a.base)+'</p>':''}
  ${a.cash?'<p class="subtle">При полной оплате — '+money(a.cash)+'</p>':''}
@@ -127,9 +128,9 @@ function show(a){
  <label>Мебель и техника, ₽<input name="cost" type="number" min="0" value="${v.cost}" required></label>
  </form><div class="output" id="output" aria-live="polite"></div>
  <button class="textbtn" id="orig">Сбросить расчёт</button><button class="textbtn" id="params">Общие условия</button></div></div>
- <div class="links data">${link([listed?(a.url.includes('vgorode96')?'Лот · Вгороде96':'У застройщика'):'Страница проекта',a.url])}${p.site!==a.url?link(['Дом и проект',p.site]):''}${link(['На Яндекс Картах','https://yandex.ru/maps/?pt='+p.geo[1]+','+p.geo[0]+'&z=16'])}</div>
+ <div class="links data">${link([source,a.url])}${p.site!==a.url?link(['Дом и проект',p.site]):''}${link(['На Яндекс Картах','https://yandex.ru/maps/?pt='+p.geo[1]+','+p.geo[0]+'&z=16'])}</div>
  <p>${p.note}</p>
- ${a.id==='stones-248'?'<p>Для №248 оставлена площадь из прежней карточки 46,09 м². На плане указаны 44,1 м² без лоджии и 46,6 м² с лоджией. До сделки сверьте площадь по документам.</p>':''}<h3>Как оценили аренду</h3><p>${p.market}</p>
+ ${a.id==='stones-248'?'<p>В карточке «Гринвича» для №248 указано 46,09 м². На плане указаны 44,1 м² без лоджии и 46,6 м² с лоджией. До сделки сверьте площадь по документам.</p>':''}<h3>Как оценили аренду</h3><p>${p.market}</p>
  <div class="links">${p.links.map(link).join('')}</div>
  <p class="subtle">Цены объявлений могут измениться. Продажа и аренда не гарантированы. ${a.price?'Цена по ипотеке требует отдельного подтверждения.':''}</p>`;
  const form=$('choice');

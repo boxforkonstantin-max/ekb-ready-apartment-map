@@ -1,4 +1,4 @@
-import { apartments, projects, developers, checkedAt, projectNotes } from "./finish-data.js";
+import { apartments, projects, developers, checkedAt, projectNotes } from "./finish-data.js?v=20261215";
 
 const rub = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 });
 const integer = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });

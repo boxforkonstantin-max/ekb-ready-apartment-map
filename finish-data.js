@@ -87,19 +87,19 @@ const cases = [
   {
     id: "stones-248", project: "stones", number: "№248 · секция 13", type: "1-комнатная", area: 46.09, floor: 22,
     finish: "Чистовая", oldPrice: 7_927_100, oldDate: "06.11.2026", price: 7_927_100, status: "ready",
-    official: "https://vgorode96.ru/kvartira/grinvich-12696306/", sourceLabel: "Карточка лота · Вгороде96",
-    image: "https://vgorode96.ru/img/640/00e27cc7a94dceee.webp",
-    note: "Сданная секция 13. Карточка по данным виджета Гринвича показывает 7 927 100 ₽. Зачёркнутая цена 9 628 168 ₽ — прайс для сравнения, в истории предложения с 06.11 указано 7 927 100 ₽."
+    official: "https://grinvich.ru/park_kamennye_palatki#/catalog/projects/houses?propertyId=12696306&floorNumber=22&sectionNumber=1&filter=project:12813&filter=property.status:AVAILABLE", sourceLabel: "Квартира у Гринвича",
+    image: "rental/plans/stones-248.webp",
+    note: "Сданная секция 13. 15.12.2026 в каталоге «Гринвича» указано 7 927 100 ₽. Зачёркнутая цена 9 628 168 ₽ — прайс для сравнения, в истории предложения с 06.11 указано 7 927 100 ₽."
   },
   ...[
-    [718, 34.3, 15, 3, 5_455_220, "16931411", "1e3ebff450e18240"],
-    [392, 39.5, 13, 2, 6_098_676, "16931085", "4d1ced1e53367f0f"]
-  ].map(([number, area, floor, house, price, source, plan]) => ({
+    [718, 34.3, 15, 3, 5_455_220, "https://grinvich.ru/jiloy-kompleks-river-park#/catalog/projects/houses?propertyId=16931411&floorNumber=15&sectionNumber=1&filter=project:23989&filter=property.status:AVAILABLE"],
+    [392, 39.5, 13, 2, 6_098_676, "https://grinvich.ru/jiloy-kompleks-river-park#/catalog/projects/houses?propertyId=16931085&floorNumber=13&sectionNumber=1&filter=project:23989&filter=property.status:AVAILABLE"]
+  ].map(([number, area, floor, house, price, source]) => ({
     id: `river-${number}`, project: "river", number: `№${number} · дом ${house}`, type: "1-комнатная", area, floor,
     finish: "Чистовая", oldPrice: price, oldDate: "18.11.2026", price, status: "ready",
-    official: `https://vgorode96.ru/kvartira/grinvich-${source}/`, sourceLabel: "Карточка лота · Вгороде96",
-    image: `https://vgorode96.ru/img/640/${plan}.webp`,
-    note: "Сданная IV очередь. Цена, свободный статус и отделка указаны в карточке по данным виджета Гринвича."
+    official: source, sourceLabel: "Квартира у Гринвича",
+    image: `rental/plans/river-${number}.webp`,
+    note: "Сданная IV очередь. 15.12.2026 «Гринвич» указывает квартиру как свободную. В каталоге дома указана чистовая отделка."
   }))
 ];
 
