@@ -115,11 +115,18 @@ function show(a){
  <small>${p.developer} · ${p.address}</small>
  <h2 id="heading">${p.name} · №${a.n}</h2>
  <p class="subtle">${[size(a),a.house,a.f?a.f+' этаж':'','Отделка — '+a.finish.toLowerCase()].filter(Boolean).join(' · ')}</p>
+ ${a.id==='stones-248'?'<p class="warning area-note"><b>Сверьте площадь.</b> У «Гринвича» указано 46,09 м². На плане — 44,1 м² без лоджии и 46,6 м² с лоджией.</p>':''}
  ${a.status!=='ready'?`<p class="warning">${statusText(a)}. Вне рейтинга. ${a.sold?'По данным «Гринвича» на 15.12.2026. Для сравнения оставлена прежняя цена.':a.price?'Возможный ремонт в расчёт не включён.':'Текущая цена неизвестна. '+(a.old?'В расчёте использована прежняя цена.':'Введите цену для расчёта.')}</p>`:''}
+ <div class="offer">
+  <div class="asking"><strong>${a.price?money(a.price):a.sold?'Продано':'Цена неизвестна'}</strong>
+   ${a.price?'<small>'+money(a.price/a.a)+'/м²'+(promo?' · полная оплата':'')+'</small>':''}</div>
+  <div class="returns" id="returns"></div>
+  <a class="source" href="${a.url}" target="_blank" rel="noopener">${source} ↗</a>
+ </div>
  <div class="sheet">
  ${a.img?`<a class="plan" href="${a.img}" target="_blank" rel="noopener"><img src="${a.img}" alt="Планировка ${p.name} №${a.n}">Открыть в полном размере ↗</a>`:'<div class="plan">У прежней карточки нет доступной планировки.</div>'}
- <div><h2>${a.price?money(a.price):a.sold?'Продано':'Цена неизвестна'}</h2>
- <p class="subtle">${past}${a.price?' · '+money(a.price/a.a)+'/м²':''}</p>
+ <div class="estimate"><h3>Расчёт аренды</h3>
+ <p class="subtle">${past}</p>
  ${a.base&&a.price?'<p class="subtle">'+(promo?'Цена при полной оплате. ':'')+'Цена без скидки — '+money(a.base)+'</p>':''}
  ${a.cash?'<p class="subtle">При полной оплате — '+money(a.cash)+'</p>':''}
  <form class="choice" id="choice">
@@ -128,17 +135,30 @@ function show(a){
  <label>Мебель и техника, ₽<input name="cost" type="number" min="0" value="${v.cost}" required></label>
  </form><div class="output" id="output" aria-live="polite"></div>
  <button class="textbtn" id="orig">Сбросить расчёт</button><button class="textbtn" id="params">Общие условия</button></div></div>
- <div class="links data">${link([source,a.url])}${p.site!==a.url?link(['Дом и проект',p.site]):''}${link(['На Яндекс Картах','https://yandex.ru/maps/?pt='+p.geo[1]+','+p.geo[0]+'&z=16'])}</div>
+ <div class="links data">${p.site!==a.url?link(['Дом и проект',p.site]):''}${link(['На Яндекс Картах','https://yandex.ru/maps/?pt='+p.geo[1]+','+p.geo[0]+'&z=16'])}</div>
  <p>${p.note}</p>
- ${a.id==='stones-248'?'<p>В карточке «Гринвича» для №248 указано 46,09 м². На плане указаны 44,1 м² без лоджии и 46,6 м² с лоджией. До сделки сверьте площадь по документам.</p>':''}<h3>Как оценили аренду</h3><p>${p.market}</p>
+ <h3>Как оценили аренду</h3><p>${p.market}</p>
  <div class="links">${p.links.map(link).join('')}</div>
  <p class="subtle">Цены объявлений могут измениться. Продажа и аренда не гарантированы. ${a.price?'Цена по ипотеке требует отдельного подтверждения.':''}</p>`;
  const form=$('choice');
  function values(){return {price:+form.elements.price.value,cost:+form.elements.cost.value,rent:+form.elements.rent.value-model.diff}}
  function update(){
-  if(!form.checkValidity()){$('output').textContent='Укажите цену и расходы.';return}
+  if(!form.checkValidity()){
+   const field=form.querySelector('input:invalid');
+   const prompt={price:'Укажите цену покупки от 1 ₽.',rent:'Укажите аренду за месяц от 0 ₽.',cost:'Укажите расходы на мебель и технику от 0 ₽.'};
+   $('returns').textContent='Расчёт не завершён';
+   $('output').textContent=field.validity.stepMismatch?'Введите сумму в целых рублях.':prompt[field.name];
+   return;
+  }
   const c=calc(a,values());
-  $('output').innerHTML=`<div>Вложено <b>${money(c.price+c.cost)}</b></div><div>Доход за ${model.months} мес. после расходов <b>${money(c.net)}</b></div><div>Годовая доходность <b>${fmt(c.amount/10000,2)}%</b></div><div>За год на 1 млн <b>${money(c.amount)}</b></div>`;
+  const income=money(c.amount),rate=fmt(c.amount/10000,2)+'%';
+  const assumptions=[];
+  if(a.status!=='ready') assumptions.push('Условный расчёт');
+  if(c.price!==a.price) assumptions.push('Покупка за '+money(c.price));
+  if(c.rent!==a.rent) assumptions.push('Аренда '+money(c.rent)+'/мес.');
+  if(c.cost!==a.cost) assumptions.push('Мебель и техника '+money(c.cost));
+  $('returns').innerHTML=`<span><b>${income}</b>За год на 1 млн</span><span><b>${rate}</b>Годовых</span>${assumptions.length?'<small>'+assumptions.join(' · ')+'</small>':''}`;
+  $('output').innerHTML=`<div>Вложено <b>${money(c.price+c.cost)}</b></div><div>Доход за ${model.months} мес. после расходов <b>${money(c.net)}</b></div><div>Годовая доходность <b>${rate}</b></div><div>За год на 1 млн <b>${income}</b></div>`;
  }
  form.oninput=()=>{update();if(form.checkValidity()){custom[a.id]=values()}};
  form.onsubmit=e=>e.preventDefault();
